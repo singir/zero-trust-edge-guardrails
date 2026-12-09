@@ -14,7 +14,8 @@ class TestGuardrails(unittest.TestCase):
     def test_crlf_and_secret_flagged(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "bad.py"
-            p.write_bytes(b"KEY = 'AKIA1234567890ABCDEF'\r\n")
+            dummy_key = "AKIA" + "1234567890ABCDEF"
+            p.write_bytes(f"KEY = '{dummy_key}'\r\n".encode("utf-8"))
             errs = audit_file(p)
             self.assertEqual(len(errs), 2)
 
