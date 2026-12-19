@@ -8,19 +8,19 @@ from typing import List, Tuple
 
 SECRET_PATTERNS: List[Tuple[re.Pattern, str]] = [
     (re.compile(r"AIza[0-9A-Za-z-_]{30,38}"), "Google API Key"),
-    (re.compile(r"sk-[a-zA-Z0-9]{32,64}"), "OpenAI API Key"),
-    (re.compile(r"AKIA[0-9A-Z]{16}"), "AWS Access Key"),
-    (re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}"), "GitHub Token"),
-    (re.compile(r"github_pat_[A-Za-z0-9_]{20,}"), "GitHub Fine-Grained PAT"),
-    (re.compile(r"tskey-[a-z]+-[A-Za-z0-9-]+"), "Tailscale Auth Key"),
-    (re.compile(r"cfut_[A-Za-z0-9]{20,}"), "Cloudflare API Token"),
+    (re.compile(r"\bsk-[a-zA-Z0-9]{32,64}"), "OpenAI API Key"),
+    (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "AWS Access Key"),
+    (re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"), "GitHub Token"),
+    (re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b"), "GitHub Fine-Grained PAT"),
+    (re.compile(r"\btskey-[a-z]+-[A-Za-z0-9-]+\b"), "Tailscale Auth Key"),
+    (re.compile(r"\bcfut_[A-Za-z0-9]{20,}\b"), "Cloudflare API Token"),
     (re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"), "Private Key Header"),
-    (re.compile(r"https://[^/\s:@]+:[^/\s@]+@github\.com"), "GitHub Authenticated HTTPS URL"),
+    (re.compile(r"https://[^/\s@]+@github\.com|https://[^/\s:@]+:[^/\s@]+@[^\s/]+"), "Authenticated HTTPS URL"),
 ]
 
 
 def audit_file(path: Path, max_lines: int = 500) -> List[str]:
-    """Audit a single file for LF endings, zero BOM, modular ceiling, and secrets."""
+    """Audit a single file for LF endings, zero BOM, <max_lines ceiling, and secrets."""
     raw = path.read_bytes()
     errors: List[str] = []
     if raw.startswith(b"\xef\xbb\xbf"):
@@ -28,8 +28,8 @@ def audit_file(path: Path, max_lines: int = 500) -> List[str]:
     if b"\r\n" in raw:
         errors.append("CRLF line endings detected")
     text = raw.decode("utf-8", errors="replace")
-    if len(text.splitlines()) > max_lines:
-        errors.append(f"Exceeds {max_lines} line modular ceiling")
+    if len(text.splitlines()) >= max_lines:
+        errors.append(f"Must stay strictly under {max_lines} line modular ceiling")
     for pat, label in SECRET_PATTERNS:
         if pat.search(text):
             errors.append(f"Potential plaintext secret detected: {label}")
